@@ -1,0 +1,22 @@
+workflows:
+  ios-release:
+    name: Vardo TV iOS release
+    instance_type: mac_mini_m2
+    max_build_duration: 30
+    integrations:
+      app_store_connect: nafas
+    environment:
+      ios_signing:
+        distribution_type: app_store
+        bundle_identifier: com.vardotv.vardo
+      xcode: latest
+    scripts:
+      - name: Apply signing profiles to the Xcode project
+        script: xcode-project use-profiles
+      - name: Build IPA
+        script: xcode-project build-ipa --project "Vardo.xcodeproj" --scheme "Vardo"
+    artifacts:
+      - build/ios/ipa/*.ipa
+    publishing:
+      app_store_connect:
+        auth: integration
