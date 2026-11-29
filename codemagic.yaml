@@ -6,17 +6,26 @@ workflows:
     integrations:
       app_store_connect: nafas
     environment:
-      ios_signing:
-        distribution_type: app_store
-        bundle_identifier: com.vardotv.vardo
+      vars:
+        BUNDLE_ID: com.vardotv.vardo
       xcode: latest
     scripts:
+      - name: Set up keychain
+        script: keychain initialize
+      - name: Create or fetch App Store signing files
+        script: |
+          ssh-keygen -t rsa -b 2048 -m PEM -f /tmp/cert_key -q -N ""
+          export CERTIFICATE_PRIVATE_KEY="$(cat /tmp/cert_key)"
+          app-store-connect fetch-signing-files "$BUNDLE_ID" --type IOS_APP_STORE --create
+      - name: Add certificates to keychain
+        script: keychain add-certificates
       - name: Apply signing profiles to the Xcode project
         script: xcode-project use-profiles
       - name: Build IPA
         script: xcode-project build-ipa --project "Vardo.xcodeproj" --scheme "Vardo"
     artifacts:
       - build/ios/ipa/*.ipa
+      - /tmp/xcodebuild_logs/*.log
     publishing:
       app_store_connect:
         auth: integration
